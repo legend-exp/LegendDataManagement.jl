@@ -63,5 +63,5 @@ function Base.show(io::IO, ::MIME"text/plain", ds::DataSet)
                      for cat in sort(unique(last.(runs)))]
         print(io, "\n  livetime:   ", join(livetimes, ", "))
     end
-    print(io, "\n  runtime:    ", days((Timestamp(last(ds.keys)).unixtime - Timestamp(first(ds.keys)).unixtime) * u"s"))
+    print(io, "\n  time span:  ", days((Timestamp(last(ds.keys)).unixtime - Timestamp(first(ds.keys)).unixtime) * u"s"))
 end

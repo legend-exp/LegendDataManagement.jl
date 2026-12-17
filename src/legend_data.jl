@@ -404,7 +404,7 @@ gives the keys of its runs. The keys of a set are available as `ds.keys`.
 cover. `filter(f, ds)` returns a `DataSet` of the same name.
 
 The display of a set built from `runinfo` shows, per category, the sum of the
-`runinfo` livetimes of the runs that have keys in the set, and the runtime from
+`runinfo` livetimes of the runs that have keys in the set, and the time span from
 the first to the last key of the set.
 
 ## Fields

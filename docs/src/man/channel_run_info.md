@@ -25,7 +25,7 @@ rinfo = runinfo(l200, :p02)
 rinfo.run
 ```
 
-Each category column is itself a table with the columns `startkey`, `endkey`, `livetime`, `is_analysis_run` and `keys`. A run without an entry for a category has `missing` `startkey` and `endkey`, an empty `keys` set, a livetime of `NaN` seconds and `is_analysis_run = false` there.
+Each category column is itself a table with the columns `startkey`, `endkey`, `livetime`, `runtime`, `is_analysis_run` and `keys`. `runtime` is the time from the first to the last event of the run, `NaN` seconds if the metadata lacks one of the two timestamps. A run without an entry for a category has `missing` `startkey` and `endkey`, an empty `keys` set, a livetime and runtime of `NaN` seconds and `is_analysis_run = false` there.
 
 ```@example ldm
 rinfo.phy.startkey[1:2]
@@ -125,7 +125,7 @@ ds = DataSet(l200, runinfo(l200).phy)
 filter(!in(bad_filekeys(l200)), ds)
 ```
 
-The `text/plain` display of a set that is built from `runinfo` adds two lines. `livetime` gives, per category, the sum of the `runinfo` livetimes of the runs that have keys in the set, in days; it is `NaN` if a run has no livetime in the metadata. `runtime` gives the time from the first to the last key of the set, in days.
+The `text/plain` display of a set that is built from `runinfo` adds two lines. `livetime` gives, per category, the sum of the `runinfo` livetimes of the runs that have keys in the set, in days; it is `NaN` if a run has no livetime in the metadata. `time span` gives the time from the first to the last key of the set, in days.
 
 ```@example ldm
 DataSet(l200, runinfo(l200, :p02))
