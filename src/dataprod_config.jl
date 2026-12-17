@@ -438,12 +438,14 @@ categories. The result is cached per `data` object.
 and one column per category (e.g. `cal`, `phy`). `keys` is a
 [`DataSet`](@ref) with the DAQ cycle keys of all categories of the run, sorted
 by time. Each category column is a `Table` with the columns `startkey`,
-`endkey`, `livetime`, `is_analysis_run` and `keys` (a `DataSet` of all DAQ
-cycle keys of that category, sorted by time, from `datasets/filekeys`).
+`endkey`, `livetime`, `runtime`, `is_analysis_run` and `keys` (a `DataSet` of
+all DAQ cycle keys of that category, sorted by time, from `datasets/filekeys`).
+`runtime` is the time from the first to the last event of the run, `NaN` seconds
+if `datasets/runinfo` lacks one of the two timestamps.
 `startkey` and `endkey` are `missing` if `datasets/runinfo` records none. Every
 set is named after `data.dataset`. A run that has no entry for a category, or
 whose category the dataset does not list for it, has `missing` `startkey` and
-`endkey`, an empty `keys` set, a livetime of `NaN` seconds and
+`endkey`, an empty `keys` set, a livetime and runtime of `NaN` seconds and
 `is_analysis_run = false` there.
 
 Every category entry of a run that the table holds must have a non-empty list
@@ -481,7 +483,7 @@ function runinfo(data::LegendData)
             @warn "Ignoring $(join(invalid, ", ")) in datasets/runinfo: not a valid data category name"
             categories = setdiff(categories, invalid)
         end
-        nttype = @NamedTuple{startkey::MaybeFileKey, endkey::MaybeFileKey, livetime::typeof(1.0u"s"), is_analysis_run::Bool, keys::DataSet}
+        nttype = @NamedTuple{startkey::MaybeFileKey, endkey::MaybeFileKey, livetime::typeof(1.0u"s"), runtime::typeof(1.0u"s"), is_analysis_run::Bool, keys::DataSet}
 
         # A dataset has the categories that its run lists in datasets/runlists name, and of each
         # category the runs listed there; `:default` has every category and run of datasets/runinfo.
@@ -503,6 +505,7 @@ function runinfo(data::LegendData)
                     runkey(k) = haskey(ri[cat], k) ? FileKey(data.name, period, run, cat, Timestamp(ri[cat][k])) : missing
                     startkey, endkey = runkey(:start_key), runkey(:end_key)
                     livetime = get(ri[cat], :livetime_in_s, NaN) * u"s"
+                    runtime = (get(ri[cat], :end_timestamp, NaN) - get(ri[cat], :start_timestamp, NaN)) * u"s"
                     is_ana_run::Bool = !ismissing(startkey) && (!(cat in (:phy, :cal)) || any(row.period == period && row.run == run for row in analysis_runs(data, cat)))
                     fkeys[cat] isa AbstractVector && !isempty(fkeys[cat]) || throw(ArgumentError("No DAQ cycle keys listed for period $period run $run category $cat in metadata datasets/filekeys"))
                     cat_keys = DataSet(sort(FileKey[FileKey(data.name, period, run, cat, Timestamp(ts)) for ts in fkeys[cat]]; by = Timestamp), data.dataset)
@@ -510,9 +513,9 @@ function runinfo(data::LegendData)
                     # TODO: throw once the key lists in datasets/filekeys agree with datasets/runinfo everywhere.
                     ismissing(startkey) || first(cat_keys) == startkey || @warn "Start key $startkey in datasets/runinfo is not the first DAQ cycle key $(first(cat_keys)) in datasets/filekeys"
                     ismissing(endkey) || last(cat_keys) == endkey || @warn "End key $endkey in datasets/runinfo is not the last DAQ cycle key $(last(cat_keys)) in datasets/filekeys"
-                    nttype((startkey, endkey, livetime, is_ana_run, cat_keys))
+                    nttype((startkey, endkey, livetime, runtime, is_ana_run, cat_keys))
                 else
-                    nttype((missing, missing, NaN*u"s", false, DataSet(FileKey[], data.dataset)))
+                    nttype((missing, missing, NaN*u"s", NaN*u"s", false, DataSet(FileKey[], data.dataset)))
                 end
             end
             cats = NamedTuple{Tuple(categories)}(Tuple(get_cat_entry(cat) for cat in categories))

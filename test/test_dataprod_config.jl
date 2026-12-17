@@ -53,7 +53,15 @@ include("testing_utils.jl")
             end
             fkfile = joinpath(metadata, "datasets", "filekeys", "p02", "r006.yaml")
             fk = YAML.load_file(fkfile)
+            rifile = joinpath(metadata, "datasets", "runinfo.yaml")
+            ri = YAML.load_file(rifile)
+            merge!(ri["p02"]["r006"]["cal"], Dict("start_timestamp" => 1000.5, "end_timestamp" => 4000.75))
+            YAML.write_file(rifile, ri)
             withenv("LEGEND_DATA_CONFIG" => config) do
+                # the runtime is the time between the event timestamps of datasets/runinfo, `NaN` without them
+                run = only(runinfo(LegendData(:l200), (:p02, :r006)))
+                @test run.cal.runtime ≈ 3000.25u"s" && isnan(run.phy.runtime)
+                empty!(LegendDataManagement._cached_runinfo)
                 # a category whose cycle list is empty
                 YAML.write_file(fkfile, merge(fk, Dict("cal" => [])))
                 @test_throws "No DAQ cycle keys listed for period p02 run r006 category cal" runinfo(LegendData(:l200))
@@ -102,7 +110,7 @@ include("testing_utils.jl")
                 @test !ismissing(only(runinfo(l200, sel)).startkey)
                 entry = only(runinfo(partial, sel))
                 @test ismissing(entry.startkey) && ismissing(entry.endkey)
-                @test isempty(entry.keys) && isnan(entry.livetime) && !entry.is_analysis_run
+                @test isempty(entry.keys) && isnan(entry.livetime) && isnan(entry.runtime) && !entry.is_analysis_run
                 @test !is_lrun(partial, sel) && !is_analysis_run(partial, sel)
                 @test ismissing(start_filekey(partial, sel))
             end
@@ -131,7 +139,7 @@ include("testing_utils.jl")
         text(d) = sprint(show, MIME"text/plain"(), d)
         @test occursin("livetime:   phy $(days(sum(phy.livetime)))", text(ds))
         @test occursin("livetime:   phy $(days(sum(phy.livetime) - r001.livetime))", text(kept))
-        @test occursin("runtime:    $(days((Timestamp(last(ds)).unixtime - Timestamp(first(ds)).unixtime) * u"s"))", text(ds))
+        @test occursin("time span:  $(days((Timestamp(last(ds)).unixtime - Timestamp(first(ds)).unixtime) * u"s"))", text(ds))
         # `find_filekey` broadcasts over timestamps
         @test find_filekey.(l200, [first(ds).time, last(ds).time]) == [first(ds), last(ds)]
         @test find_filekey.(l200, [Timestamp(k).unixtime * u"s" for k in (first(ds), last(ds))]) == [first(ds), last(ds)]
